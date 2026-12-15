@@ -24,8 +24,7 @@ const request = (method, url, body = null, headers = null) => {
   // Build the URL object for the request.
   let urlObject;
   try {
-    const fullUrl = `${config.BASE_URL}${url}`;
-    urlObject = new URL(fullUrl);
+    urlObject = new URL(url, config.BASE_URL);
   } catch (error) {
     throw new Error(`Invalid Url: [${url}]`);
   }
@@ -36,10 +35,10 @@ const request = (method, url, body = null, headers = null) => {
     method: method.toUpperCase(),
     hostname: urlObject.hostname,
     port: urlObject.port,
-    path: urlObject.pathname,
+    path: urlObject.pathname + urlObject.search,
     headers: {
       'Content-Type': 'application/json', // This should ALWAYS be: application/json
-      'accept': 'json'
+      'Accept': 'application/json'
     }
   };
 
@@ -73,8 +72,12 @@ const request = (method, url, body = null, headers = null) => {
 
       // Resolve on end.
       incomingMessage.on('end', () => {
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          reject(new Error(`${options.method} ${options.path} failed: HTTP ${response.statusCode}`));
+          return;
+        }
         if (response.body.length) {
-          response.body = response.body.join();
+          response.body = Buffer.concat(response.body).toString('utf8');
           try {
             response.body = JSON.parse(response.body);
           } catch (error) {
@@ -84,6 +87,7 @@ const request = (method, url, body = null, headers = null) => {
         }
         resolve(response);
       });
+      incomingMessage.on('error', reject);
     });
 
     // Reject on request error.
@@ -102,32 +106,31 @@ const request = (method, url, body = null, headers = null) => {
 }
 
 /**
- * Attempt to authenticate with the Whetstone API by using the included Credentials in your config file.
+ * Get an access token from the Grow API with the client credentials.
  */
 const authenticate = async () => {
   const clientId = config.CLIENT_ID;
   const clientSecret = config.CLIENT_SECRET;
-  if (!clientId || !clientSecret || clientId === 'YOUR_ID_HERE' || clientSecret === 'YOUR_SECRET_HERE') {
-    throw new Error('Authentication Error: Please verify you have CLIENT_ID and CLIENT_SECRET set in the config file');
+  if (!clientId || !clientSecret) {
+    throw new Error('Set GROW_CLIENT_ID and GROW_CLIENT_SECRET before running the example.');
   }
 
   // Set our custom headers appropriately for encoding our credentials.
   const headers = {
-    Authorization: encodeCredentials(clientId, clientSecret)
+    Authorization: encodeCredentials(clientId, clientSecret),
+    'Content-Type': 'application/x-www-form-urlencoded'
   }
 
-  // Attempt to make the request to obtain your access token from Whetstone API.
-  const res = await request('post', `auth/client/token`, null, headers)
+  const res = await request('post', '/auth/client/token', null, headers)
   if (res && res.body && res.body.access_token) {
     return res.body.access_token
   } else {
-    throw new Error('Authentication Failed: Please verify your CLIENT_ID and CLIENT_SECRET are valid!');
+    throw new Error('The Grow API did not return an access token.');
   }
 }
 
 /**
- * Given the credentials in your config file--we will encode them in the specified format.
- * The Whetstone API follows the Basic OAuth2.0 Spec and passes the Client and Secret encoded in Base64, separated with a semi-colon.
+ * Encode the client ID and secret, separated by a colon, for HTTP Basic authentication.
  * @param clientId The client ID that is in your config file.
  * @param clientSecret The client secret that is in your config file.
  */
@@ -135,11 +138,32 @@ const encodeCredentials = (clientId, clientSecret) => {
   return `Basic ${Buffer.from(clientId + ':' + clientSecret).toString('base64')}`;
 }
 
+const parseUpdateFields = (recordId, updateJson) => {
+  if (updateJson === undefined) {
+    return undefined;
+  }
+  if (!recordId?.trim()) {
+    throw new Error('Provide a nonempty record ID for an update.');
+  }
+
+  let fields;
+  try {
+    fields = JSON.parse(updateJson);
+  } catch {
+    throw new Error('Update fields must be a JSON object.');
+  }
+  if (fields === null || typeof fields !== 'object' || Array.isArray(fields)) {
+    throw new Error('Update fields must be a JSON object.');
+  }
+  return fields;
+};
+
 /**
  * Export all of the code that we need from this module so we can re-use it elsewhere.
  */
 module.exports = {
   authenticate: authenticate,
+  parseUpdateFields,
   getAuthHeader: (accessToken) => {
     return {
       Authorization: `Bearer ${accessToken}`

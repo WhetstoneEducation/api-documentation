@@ -3,7 +3,7 @@
 // Grow API reference: https://grow-docs.leveldata.com/#api-Users
 
 // Import all of the helper functions that we need.
-const { http, getAuthHeader, authenticate } = require('./utils');
+const { http, getAuthHeader, authenticate, parseUpdateFields } = require('./utils');
 
 /**
  * This function will return all users from your allowed districts in a paginated format.
@@ -52,11 +52,12 @@ const updateUserById = async (accessToken, userId, fieldsToUpdate) => {
 
 async function main() {
   const [userId, updateJson] = process.argv.slice(2);
+  const fieldsToUpdate = parseUpdateFields(userId, updateJson);
   const authToken = await authenticate();
 
   let result;
-  if (updateJson !== undefined) {
-    result = await updateUserById(authToken, userId, JSON.parse(updateJson));
+  if (fieldsToUpdate !== undefined) {
+    result = await updateUserById(authToken, userId, fieldsToUpdate);
   } else if (userId) {
     result = await getUserById(authToken, userId);
   } else {

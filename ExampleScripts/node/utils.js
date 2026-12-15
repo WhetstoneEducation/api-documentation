@@ -138,11 +138,32 @@ const encodeCredentials = (clientId, clientSecret) => {
   return `Basic ${Buffer.from(clientId + ':' + clientSecret).toString('base64')}`;
 }
 
+const parseUpdateFields = (recordId, updateJson) => {
+  if (updateJson === undefined) {
+    return undefined;
+  }
+  if (!recordId?.trim()) {
+    throw new Error('Provide a nonempty record ID for an update.');
+  }
+
+  let fields;
+  try {
+    fields = JSON.parse(updateJson);
+  } catch {
+    throw new Error('Update fields must be a JSON object.');
+  }
+  if (fields === null || typeof fields !== 'object' || Array.isArray(fields)) {
+    throw new Error('Update fields must be a JSON object.');
+  }
+  return fields;
+};
+
 /**
  * Export all of the code that we need from this module so we can re-use it elsewhere.
  */
 module.exports = {
   authenticate: authenticate,
+  parseUpdateFields,
   getAuthHeader: (accessToken) => {
     return {
       Authorization: `Bearer ${accessToken}`

@@ -3,7 +3,7 @@
 // Grow API reference: https://grow-docs.leveldata.com/#api-Schools
 
 // Import all of the helper functions that we need.
-const { http, getAuthHeader, authenticate } = require('./utils');
+const { http, getAuthHeader, authenticate, parseUpdateFields } = require('./utils');
 
 /**
  * This function will return all schools from your allowed districts in a paginated format.
@@ -54,11 +54,12 @@ const updateSchoolById = async (accessToken, schoolId, fieldsToUpdate) => {
 
 async function main() {
   const [schoolId, updateJson] = process.argv.slice(2);
+  const fieldsToUpdate = parseUpdateFields(schoolId, updateJson);
   const authToken = await authenticate();
 
   let result;
-  if (updateJson !== undefined) {
-    result = await updateSchoolById(authToken, schoolId, JSON.parse(updateJson));
+  if (fieldsToUpdate !== undefined) {
+    result = await updateSchoolById(authToken, schoolId, fieldsToUpdate);
   } else if (schoolId) {
     result = await getSchoolById(authToken, schoolId);
   } else {

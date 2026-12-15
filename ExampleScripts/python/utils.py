@@ -1,5 +1,9 @@
-import requests
+import argparse
 import base64
+import json
+
+import requests
+
 from config import CLIENT_ID, CLIENT_SECRET, BASE_URL
 
 '''
@@ -32,3 +36,13 @@ def encodeCredentials(client_id, client_secret):
     encoded_credentials = base64.b64encode(client_credential_string.encode("utf-8"))
     encoded_credentials_string = str(encoded_credentials, "utf-8")
     return 'Basic ' + encoded_credentials_string
+
+
+def parse_update_fields(update_json):
+    try:
+        fields = json.loads(update_json)
+    except json.JSONDecodeError as error:
+        raise argparse.ArgumentTypeError('Update fields must be a JSON object.') from error
+    if not isinstance(fields, dict):
+        raise argparse.ArgumentTypeError('Update fields must be a JSON object.')
+    return fields

@@ -1,69 +1,68 @@
-#!/usr/bin/python
+#!/usr/bin/env python3
+
+import argparse
+import json
+import pprint
+from urllib.parse import quote
 
 import requests
-import pprint
+
 from config import BASE_URL
 from utils import authenticate
+
+# Grow API reference: https://grow-docs.leveldata.com/#api-Users
 
 '''
 This function will return all users from your allowed districts in a paginated format.
 '''
 def getAllUsers(access_token):
     response = requests.get(
-        BASE_URL + '/external/users',
+        BASE_URL.rstrip('/') + '/external/users',
         headers={'Authorization': 'Bearer ' + access_token}
     )
-    if response.status_code == 200:
-        response_json = response.json()
-        return response_json['data']
-    else:
-        raise Exception('Failed to get all users')
+    response.raise_for_status()
+    return response.json()['data']
 
 '''
 This function will return a specific user by ID that you have access to.
 '''
 def getUserById(access_token, get_user_id):
     response = requests.get(
-        BASE_URL + '/external/users/' + get_user_id,
+        BASE_URL.rstrip('/') + '/external/users/' + quote(get_user_id, safe=''),
         headers={'Authorization': 'Bearer ' + access_token}
     )
-    if response.status_code == 200:
-        response_json = response.json()
-        return response_json
-    else:
-        raise Exception('Failed to get user')
+    response.raise_for_status()
+    return response.json()
 
 '''
 This function will update a specific user by ID that you have access to.
 '''
 def updateUserById(access_token, update_user_id, fields_to_update):
     response = requests.put(
-        BASE_URL + '/external/users/' + update_user_id,
+        BASE_URL.rstrip('/') + '/external/users/' + quote(update_user_id, safe=''),
         headers={'Authorization': 'Bearer ' + access_token},
         json=fields_to_update
     )
-    if response.status_code == 200:
-        response_json = response.json()
-        return response_json
-    else:
-        raise Exception('Failed to update user')
+    response.raise_for_status()
+    return response.json()
 
-try:
-    # Get auth token to make authorized calls
+
+def main():
+    parser = argparse.ArgumentParser(description='List, get, or update Grow users.')
+    parser.add_argument('user_id', nargs='?', help='ID of the user to get or update')
+    parser.add_argument('update_json', nargs='?', type=json.loads, help='JSON fields to update')
+    args = parser.parse_args()
     token = authenticate()
 
-    # Get all users
-    users = getAllUsers(token)
-    pprint.pprint(users)
+    if args.update_json is not None:
+        result = updateUserById(token, args.user_id, args.update_json)
+    elif args.user_id:
+        result = getUserById(token, args.user_id)
+    else:
+        result = getAllUsers(token)
+    pprint.pprint(result)
 
-    # Get a single user by ID
-    user_id = '5c62f5585a0a4300178eb310'
-    user = getUserById(token, user_id)
 
-    #  Update a single user by ID
-    user_update_fields = {'name': '1st Grade Teacher'}
-    updated_user = updateUserById(token, user_id, user_update_fields)
-    pprint.pprint(updated_user)
-except Exception as e:
-    print("Error: {0}".format(e))
+if __name__ == '__main__':
+    main()
 

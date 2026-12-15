@@ -2,14 +2,11 @@
  * This configuration object will help you define the constants and secrets that you can use in your other scripts.
  */
 const configuration = {
-  // The Base URL of the Whetstone API that you want to communicate with.
-  BASE_URL: "https://api.whetstoneeducation.com/v1/",
+  BASE_URL: 'https://grow-api.leveldata.com',
 
-  // The Client ID can be thought of as a "username" and can be obtained from the Whetstone Web App "Client Credentials" page.
-  CLIENT_ID: "YOUR_ID_HERE",
-
-  // The Client Secret can be thought of as a "password" and can be obtained from the Whetstone Web App "Client Credentials" page.
-  CLIENT_SECRET: "YOUR_SECRET_HERE"
+  // Get these credentials from Client Auth Management in Grow.
+  CLIENT_ID: process.env.GROW_CLIENT_ID,
+  CLIENT_SECRET: process.env.GROW_CLIENT_SECRET
 }
 
 module.exports = configuration;

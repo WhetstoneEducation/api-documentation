@@ -1,3 +1,5 @@
-BASE_URL = "https://api.whetstoneeducation.com/v1/"
-CLIENT_ID = "YOUR_ID_HERE"
-CLIENT_SECRET = "YOUR_SECRET_HERE"
+import os
+
+BASE_URL = "https://grow-api.leveldata.com"
+CLIENT_ID = os.getenv("GROW_CLIENT_ID")
+CLIENT_SECRET = os.getenv("GROW_CLIENT_SECRET")

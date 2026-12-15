@@ -13,6 +13,8 @@ tests/sqlite.db
 *.log
 *.iml
 .env
+.venv/
+__pycache__/
 .docs
 /results
 /coverage
